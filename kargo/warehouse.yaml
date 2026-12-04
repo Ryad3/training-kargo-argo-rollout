@@ -1,0 +1,22 @@
+# A Warehouse watches artifact sources and produces Freight: a versioned
+# bundle of artifacts that will be promoted from Stage to Stage. Docs:
+# https://docs.kargo.io/user-guide/how-to-guides/working-with-warehouses
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: demo-app
+  namespace: demo-app
+spec:
+  # How often sources are checked for new artifacts (default: 5m).
+  # You can also click "Refresh" on the Warehouse in the Kargo UI.
+  interval: 1m
+  subscriptions:
+    # TODO: subscribe to the image pushed by the GitHub workflow:
+    #   ghcr.io/<github-user>/training-kargo-argo-rollout/demo-app
+    # Only semver tags >= 1.0.0 should be picked up.
+    - image: {}
+
+    # TODO: subscribe to the main branch of your repository, so that a change
+    # to the Helm chart or to the environment values also produces Freight.
+    # Commits that only touch app/ must NOT produce Freight.
+    - git: {}

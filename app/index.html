@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo app</title>
+  <style>
+    :root { --bg: #0f172a; --fg: #e2e8f0; --muted: #94a3b8; --card: #1e293b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--fg); }
+    main { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+    h1 { margin: 0 0 4px; font-size: 1.5rem; }
+    p { margin: 0 0 16px; color: var(--muted); }
+    .stats { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .stat { background: var(--card); border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+    .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(18px, 1fr)); gap: 3px; }
+    .cell { aspect-ratio: 1; border-radius: 3px; background: var(--card); }
+    .cell.error { background: repeating-linear-gradient(45deg, #ef4444 0 3px, #7f1d1d 3px 6px); }
+    button { background: var(--card); color: var(--fg); border: 1px solid #334155; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Demo app</h1>
+  <p>Each square is one request to <code>/api/info</code>. Colors show which version answered; striped red squares are errors.</p>
+  <div class="stats" id="stats"></div>
+  <p><button id="toggle">Pause</button></p>
+  <div class="grid" id="grid"></div>
+</main>
+<script>
+  const MAX_CELLS = 400;
+  const INTERVAL_MS = 150;
+  const grid = document.getElementById("grid");
+  const stats = document.getElementById("stats");
+  const toggle = document.getElementById("toggle");
+  const counts = new Map(); // key -> {label, color, n}
+  let running = true;
+
+  toggle.onclick = () => { running = !running; toggle.textContent = running ? "Pause" : "Resume"; };
+
+  function record(key, label, color) {
+    const entry = counts.get(key) || { label, color, n: 0 };
+    entry.n++;
+    counts.set(key, entry);
+    const total = [...counts.values()].reduce((s, e) => s + e.n, 0);
+    stats.innerHTML = "";
+    for (const e of counts.values()) {
+      const div = document.createElement("div");
+      div.className = "stat";
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      dot.style.background = e.color;
+      div.append(dot, `${e.label}: ${Math.round((100 * e.n) / total)}%`);
+      stats.append(div);
+    }
+  }
+
+  function addCell(color, isError, title) {
+    const cell = document.createElement("div");
+    cell.className = "cell" + (isError ? " error" : "");
+    if (!isError) cell.style.background = color;
+    cell.title = title;
+    grid.prepend(cell);
+    while (grid.children.length > MAX_CELLS) grid.lastChild.remove();
+  }
+
+  async function tick() {
+    if (running) {
+      try {
+        const res = await fetch("api/info", { cache: "no-store" });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok) {
+          record(body.version + body.color, `v${body.version}`, body.color);
+          addCell(body.color, false, `v${body.version} — ${body.hostname}`);
+        } else {
+          record("error", "errors", "#ef4444");
+          addCell(null, true, `HTTP ${res.status} — v${body.version ?? "?"}`);
+        }
+      } catch (e) {
+        record("error", "errors", "#ef4444");
+        addCell(null, true, String(e));
+      }
+    }
+    setTimeout(tick, INTERVAL_MS);
+  }
+  tick();
+</script>
+</body>
+</html>

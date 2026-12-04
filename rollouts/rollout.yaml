@@ -1,0 +1,64 @@
+# Part 2: copy this file to gitops/chart/templates/rollout.yaml, complete the
+# TODOs, then delete gitops/chart/templates/deployment.yaml.
+#
+# Docs:
+#   Rollout spec:        https://argo-rollouts.readthedocs.io/en/stable/features/specification/
+#   Canary:              https://argo-rollouts.readthedocs.io/en/stable/features/canary/
+#   Gateway API plugin:  https://rollouts-plugin-trafficrouter-gatewayapi.readthedocs.io/en/latest/quick-start/
+#
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: {{ include "demo-app.name" . }}
+  labels:
+    {{- include "demo-app.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "demo-app.selectorLabels" . | nindent 6 }}
+  strategy:
+    canary:
+      # TODO #1: name the two Services Argo Rollouts will point at the stable and canary pods
+      # TODO #2: use the Gateway API plugin ("argoproj-labs/gatewayAPI") to shift the traffic gradually
+      # TODO #3: shift the traffic progressively, e.g. 10% -> 25% -> 50% -> 75%, with a 30s pause between each
+
+      # TODO (part 3): run a AnalysisTemplate to evaluate the error rate of the canary pods
+  template:
+    metadata:
+      labels:
+        {{- include "demo-app.selectorLabels" . | nindent 8 }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: /metrics
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: demo-app
+          image: {{ include "demo-app.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

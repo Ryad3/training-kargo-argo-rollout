@@ -1,0 +1,59 @@
+# A PromotionTask is a reusable list of promotion steps, shared by the Stages.
+# It renders the Helm chart for a Stage and pushes the result to the
+# stage/<stage> branch, which Argo CD deploys.
+#
+# Docs:
+#   Steps:       https://docs.kargo.io/user-guide/reference-docs/promotion-steps/
+#   Expressions: https://docs.kargo.io/user-guide/reference-docs/expressions
+#
+# Useful expressions:
+#   ${{ vars.<name> }}                 a variable declared below
+#   ${{ ctx.stage }}                   name of the Stage being promoted
+#   ${{ imageFrom(<repoURL>).Tag }}    image tag carried by the Freight
+#   ${{ commitFrom(<repoURL>).ID }}    Git commit carried by the Freight
+#   ${{ task.outputs.<alias>.<key> }}  output of a previous step (see `as:`)
+apiVersion: kargo.akuity.io/v1alpha1
+kind: PromotionTask
+metadata:
+  name: promote
+  namespace: demo-app
+spec:
+  vars:
+    - name: gitopsRepo
+      value: https://github.com/<github-user>/training-kargo-argo-rollout.git
+    - name: imageRepo
+      value: ghcr.io/<github-user>/training-kargo-argo-rollout/demo-app
+  steps:
+    # TODO: check out two working trees of your repository:
+    #   ./src  the commit of main carried by the Freight
+    #   ./out  the stage/<stage> branch (it must be created if it does not exist)
+    - uses: git-clone
+      config:
+        repoURL: ${{ vars.gitopsRepo }}
+        checkout: []
+
+    # Empty ./out, so that resources removed from the chart are removed too.
+    - uses: git-clear
+      config:
+        path: ./out
+
+    # TODO: render ./src/gitops/chart into ./out (flat layout), with:
+    #   - release name "demo-app" and namespace "demo-app-<stage>"
+    #   - the values file of the stage: ./src/gitops/envs/<stage>/values.yaml
+    #   - image.repository and image.tag taken from the Freight
+    - uses: helm-template
+      config: {}
+
+    # TODO: commit ./out with a meaningful message (image tag, stage...).
+    # Give this step an alias with `as:`: the next steps need its output.
+    - uses: git-commit
+      config: {}
+
+    - uses: git-push
+      config:
+        path: ./out
+
+    # TODO: sync the Argo CD Application demo-app-<stage> to the commit
+    # created above (hint: desiredRevision).
+    - uses: argocd-update
+      config: {}

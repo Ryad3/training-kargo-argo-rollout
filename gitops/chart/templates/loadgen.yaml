@@ -1,0 +1,52 @@
+{{- if .Values.loadgen.enabled }}
+# Sends a steady flow of requests to the app *through the Gateway*, so that
+# the traffic split applied by Argo Rollouts is exercised and the canary
+# analysis always has metrics to work with, even with no browser open.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "demo-app.name" . }}-loadgen
+  labels:
+    {{- include "demo-app.labels" . | nindent 4 }}
+    app.kubernetes.io/component: loadgen
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: loadgen
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: loadgen
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        # curl_user in the curlimages/curl image (numeric, for runAsNonRoot).
+        runAsUser: 100
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: loadgen
+          image: {{ .Values.loadgen.image }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "Sending ~{{ .Values.loadgen.requestsPerSecond }} req/s to {{ first .Values.httpRoute.hostnames }} via {{ .Values.loadgen.gatewayURL }}"
+              while true; do
+                curl -s -o /dev/null --max-time 2 -H "Host: {{ first .Values.httpRoute.hostnames }}" {{ .Values.loadgen.gatewayURL }}/api/info
+                sleep {{ divf 1 .Values.loadgen.requestsPerSecond }}
+              done
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+            limits:
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+{{- end }}

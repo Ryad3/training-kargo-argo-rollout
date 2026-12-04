@@ -1,0 +1,59 @@
+name: app
+
+# - Pull requests and pushes to main: test the app and build the image.
+# - Tags vX.Y.Z: also push a multi-arch image to GHCR, tagged X.Y.Z.
+#   This is what the Kargo Warehouse subscribes to.
+on:
+  pull_request:
+    paths: ["app/**", ".github/workflows/app.yaml"]
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/app.yaml"]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  # Resolves to ghcr.io/<owner>/<repo>/demo-app, so it works as-is in forks.
+  IMAGE: ghcr.io/${{ github.repository }}/demo-app
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          # Only semver tags matter for Kargo; sha tags are handy for debugging.
+          tags: |
+            type=semver,pattern={{version}}
+            type=sha
+          labels: |
+            org.opencontainers.image.title=demo-app
+
+      - uses: docker/setup-buildx-action@v4
+
+      - if: github.ref_type == 'tag'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: app
+          platforms: linux/amd64,linux/arm64
+          push: ${{ github.ref_type == 'tag' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

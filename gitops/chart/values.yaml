@@ -1,0 +1,37 @@
+replicaCount: 4
+
+image:
+  # Both are set by Kargo when rendering the manifests of a Stage.
+  repository: ghcr.io/padok-team/training-kargo-argo-rollout/demo-app
+  # Defaults to the chart appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+service:
+  port: 80
+
+# Exposes the app through the Envoy Gateway installed by the setup script.
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: eg
+      namespace: envoy-gateway-system
+  hostnames:
+    - demo-app.localhost
+
+# In-cluster load generator calling the app through the Gateway.
+loadgen:
+  enabled: true
+  image: mirror.gcr.io/curlimages/curl:latest
+  requestsPerSecond: 10
+  # Fixed name given to the Envoy Service by cluster-setup/install-tools.sh.
+  gatewayURL: http://training-gateway.envoy-gateway-system
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 64Mi
+
+podAnnotations: {}

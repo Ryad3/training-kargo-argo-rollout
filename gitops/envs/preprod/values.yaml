@@ -1,0 +1,6 @@
+# Values for the preprod environment, on top of gitops/chart/values.yaml.
+replicaCount: 4
+
+httpRoute:
+  hostnames:
+    - demo-app-preprod.localhost

@@ -1,0 +1,7 @@
+apiVersion: v2
+name: demo-app
+description: Demo application for the Kargo / Argo Rollouts workshop
+type: application
+version: 0.1.0
+# Default image tag when image.tag is empty. Kargo will override image.tag.
+appVersion: "1.0.0"

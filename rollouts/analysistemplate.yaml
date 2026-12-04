@@ -1,0 +1,41 @@
+# Part 3: copy this file to gitops/chart/templates/analysistemplate.yaml and
+# complete the TODOs.
+#
+# Docs:
+#   Analysis:            https://argo-rollouts.readthedocs.io/en/stable/features/analysis/
+#   Prometheus provider: https://argo-rollouts.readthedocs.io/en/stable/analysis/prometheus/
+#
+{{- /*
+Good to know:
+- Prometheus runs at http://prometheus-server.prometheus.svc.cluster.local
+  (UI: http://prometheus.localhost, handy to try your query).
+- The app exposes http_requests_total{handler, code}. Prometheus adds the
+  pod labels, among which rollouts_pod_template_hash, and the namespace.
+- This file is a Helm template, and Argo Rollouts placeholders use the same
+  braces as Helm. To get {{args.canary-hash}} in the rendered manifest,
+  write {{ "{{args.canary-hash}}" }} here.
+*/}}
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: {{ include "demo-app.name" . }}-error-rate
+  labels:
+    {{- include "demo-app.labels" . | nindent 4 }}
+spec:
+  # TODO: declare the argument(s) the Rollout passes to this template.
+  args: []
+  metrics:
+    - name: error-rate
+      # TODO: how often to measure, and how many failures are tolerated.
+      #   interval: ...
+      #   failureLimit: ...
+
+      # TODO: the condition a measurement must meet (it receives `result`).
+      #   successCondition: ...
+
+      provider:
+        prometheus:
+          address: http://prometheus-server.prometheus.svc.cluster.local
+          # TODO: the share of HTTP 5xx among the /api/info requests served by
+          # the *canary* pods of this namespace over the last minute.
+          query: ""

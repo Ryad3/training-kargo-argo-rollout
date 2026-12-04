@@ -1,0 +1,6 @@
+# Values for the dev environment, on top of gitops/chart/values.yaml.
+replicaCount: 2
+
+httpRoute:
+  hostnames:
+    - demo-app-dev.localhost

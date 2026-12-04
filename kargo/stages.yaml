@@ -1,0 +1,33 @@
+# A Stage is a promotion target: here, one per environment. Each Stage says
+# which Freight it accepts (requestedFreight) and how to deploy it
+# (promotionTemplate). Docs:
+# https://docs.kargo.io/user-guide/how-to-guides/working-with-stages
+#
+# The pipeline to build:  Warehouse --> dev --> preprod --> prod
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: dev
+  namespace: demo-app
+spec:
+  # TODO: accept Freight coming directly from the demo-app Warehouse.
+  requestedFreight: []
+  # TODO: run the "promote" PromotionTask.
+  promotionTemplate:
+    spec:
+      steps: []
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: preprod
+  namespace: demo-app
+spec:
+  # TODO: accept only Freight that has been verified in dev.
+  requestedFreight: []
+  # TODO: run the "promote" PromotionTask.
+  promotionTemplate:
+    spec:
+      steps: []
+---
+# TODO: the prod Stage, accepting only Freight verified in preprod.

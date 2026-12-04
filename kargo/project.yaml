@@ -1,0 +1,18 @@
+# A Project groups every Kargo resource of an application. Kargo creates a
+# Namespace with the same name, where all the other resources live.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Project
+metadata:
+  name: demo-app
+---
+# Project-level settings. Docs:
+# https://docs.kargo.io/user-guide/how-to-guides/working-with-projects#project-configuration
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata:
+  name: demo-app
+  namespace: demo-app
+spec:
+  # TODO: enable auto-promotion for the dev and preprod Stages only.
+  # prod must stay a manual promotion.
+  promotionPolicies: []
